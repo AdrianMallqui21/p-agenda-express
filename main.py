@@ -5,6 +5,15 @@ RUTA_CSV = Path(__file__).resolve().parent / "contactos.csv"
 CAMPOS = ["nombre", "telefono", "correo"]
 
 
+# Funciones para manejar contactos
+def cargar_contactos():
+    if not RUTA_CSV.exists():
+        with RUTA_CSV.open("w", encoding="utf-8", newline="") as archivo:
+            writer = csv.DictWriter(archivo, fieldnames=CAMPOS)
+            writer.writeheader()
+        return []
+
+
 def listar_contactos():
     with RUTA_CSV.open("r", encoding="utf-8") as archivo:
         lector = csv.DictReader(archivo)
@@ -17,14 +26,111 @@ def agregar_contacto(nombre, telefono, correo):
         writer.writerow({"nombre": nombre, "telefono": telefono, "correo": correo})
 
 
-def cargar_contactos():
-    if not RUTA_CSV.exists():
-        with RUTA_CSV.open("w", encoding="utf-8", newline="") as archivo:
-            writer = csv.DictWriter(archivo, fieldnames=CAMPOS)
-            writer.writeheader()
-        return []
+def buscar_contacto(buscado):
+    buscado = buscado.strip().casefold()
+    resultados = []
+    for contacto in listar_contactos():
+        if buscado in contacto["nombre"].casefold():
+            resultados.append(contacto)
+
+    return resultados
 
 
+def imprimir_contactos(contactos, titulo):
+    print(f"\n{titulo}")
+    for contacto in contactos:
+        print(
+            f"Nombre: {contacto['nombre']}, "
+            f"Teléfono: {contacto['telefono']}, "
+            f"Correo: {contacto['correo']}"
+        )
+
+
+def encontrar_posicion(nombre, contactos):
+    for i, contacto in enumerate(contactos):
+        if contacto["nombre"].casefold() == nombre.casefold():
+            return i
+    return -1
+
+
+def eliminar_contacto(nombre):
+    contactos = listar_contactos()
+    posicion = encontrar_posicion(nombre, contactos)
+    if posicion == -1:
+        print("No se encontró el contacto.")
+        return False
+    contactos.pop(posicion)
+    with RUTA_CSV.open("w", encoding="utf-8", newline="") as archivo:
+        writer = csv.DictWriter(archivo, fieldnames=CAMPOS)
+        writer.writeheader()
+        writer.writerows(contactos)
+    return True
+
+
+# Funciones para validar los datos de entrada
+def validar_busqueda(buscado):
+    if not buscado.strip():
+        print("El nombre a buscar no puede estar vacío.")
+        return False
+    if not buscado.replace(" ", "").isalpha():
+        print("El nombre a buscar solo puede contener letras y espacios.")
+        return False
+    return True
+
+
+def validar_nombre(nombre):
+    contactos = listar_contactos()
+    nombres_existentes = [contacto["nombre"].casefold() for contacto in contactos]
+    if not nombre.strip():
+        print("El nombre no puede estar vacío.")
+        return False
+    if not nombre.replace(" ", "").isalpha():
+        print("El nombre solo puede contener letras y espacios.")
+        return False
+    if nombre.casefold() in nombres_existentes:
+        print("El nombre ya existe en la lista de contactos.")
+        return False
+    return True
+
+
+def validar_telefono(telefono):
+    contactos = listar_contactos()
+    telefonos_existentes = [contacto["telefono"] for contacto in contactos]
+
+    if not telefono.isdigit():
+        print("El teléfono solo puede contener números.")
+        return False
+    if len(telefono) != 9:
+        print("El teléfono debe tener entre 9 dígitos.")
+        return False
+    if telefono in telefonos_existentes:
+        print("El teléfono ya existe en la lista de contactos.")
+        return False
+    return True
+
+
+def validar_correo(correo):
+    if "@" not in correo or "." not in correo:
+        print("El correo debe contener '@' y '.'")
+        return False
+    return True
+
+
+def agregar_contacto_logica():
+    nombre = input("Ingrese el nombre del contacto: ")
+    if not validar_nombre(nombre):
+        return
+    telefono = input("Ingrese el teléfono del contacto: ")
+    if not validar_telefono(telefono):
+        return
+    correo = input("Ingrese el correo del contacto: ")
+    if not validar_correo(correo):
+        return
+
+    agregar_contacto(nombre, telefono, correo)
+
+
+# Funciones para manejar el menú y las opciones
 def ingresar_opcion(texto):
     while True:
         try:
@@ -38,7 +144,7 @@ def ingresar_opcion(texto):
 
 
 def menu_opciones():
-    print("Seleccione una opción:")
+    print("\nSeleccione una opción:")
     print("1. Agregar contacto")
     print("2. Mostrar contactos")
     print("3. Buscar contacto")
@@ -46,47 +152,39 @@ def menu_opciones():
     print("5. Salir")
 
 
-def validar_nombre(nombre):
-    if not nombre.strip():
-        print("El nombre no puede estar vacío.")
-        return False
-    if not nombre.replace(" ", "").isalpha():
-        print("El nombre solo puede contener letras y espacios.")
-        return False
-    return True
-
-
-def validar_telefono(telefono):
-    if not telefono.isdigit():
-        print("El teléfono solo puede contener números.")
-        return False
-    if len(telefono) == 9:
-        print("El teléfono debe tener entre 9 dígitos.")
-        return False
-    return True
-
-
-def agregar_contacto_logica():
-    nombre = input("Ingrese el nombre del contacto: ")
-    telefono = input("Ingrese el teléfono del contacto: ")
-    correo = input("Ingrese el correo del contacto: ")
-    agregar_contacto(nombre, telefono, correo)
-
-
 def opciones(opcion):
     match opcion:
         case 1:
             # Agregar contacto
-            print("Agregar contacto")
+            agregar_contacto_logica()
         case 2:
             # Mostrar contactos
-            print("Mostrar contactos")
+            listar = listar_contactos()
+            if not listar:
+                print("No hay contactos para mostrar.")
+            else:
+                imprimir_contactos(listar, "Lista de contactos:")
         case 3:
             # Buscar contacto
-            print("Buscar contacto")
+            buscado = input("Ingrese el nombre del contacto a buscar: ")
+            if not validar_busqueda(buscado):
+                return
+            else:
+                resultados = buscar_contacto(buscado)
+                if not resultados:
+                    print("No se encontraron contactos con ese nombre.")
+                else:
+                    imprimir_contactos(resultados, "Resultados de la búsqueda:")
         case 4:
             # Eliminar contacto
-            print("Eliminar contacto")
+            nombre = input("Ingrese el nombre del contacto a eliminar: ")
+            if not validar_busqueda(nombre):
+                return
+            else:
+                if eliminar_contacto(nombre):
+                    print("Contacto eliminado exitosamente.")
+                else:
+                    print("No se pudo eliminar el contacto.")
         case 5:
             # Salir
             print("Saliendo del programa...")
