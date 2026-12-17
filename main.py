@@ -67,6 +67,24 @@ def eliminar_contacto(nombre):
     return True
 
 
+def editar_contacto(nombre, nuevo_nombre, nuevo_telefono, nuevo_correo):
+    contactos = listar_contactos()
+    posicion = encontrar_posicion(nombre, contactos)
+    if posicion == -1:
+        print("No se encontró el contacto.")
+        return False
+    contactos[posicion] = {
+        "nombre": nuevo_nombre,
+        "telefono": nuevo_telefono,
+        "correo": nuevo_correo,
+    }
+    with RUTA_CSV.open("w", encoding="utf-8", newline="") as archivo:
+        writer = csv.DictWriter(archivo, fieldnames=CAMPOS)
+        writer.writeheader()
+        writer.writerows(contactos)
+    return True
+
+
 # Funciones para validar los datos de entrada
 def validar_busqueda(buscado):
     if not buscado.strip():
@@ -81,12 +99,9 @@ def validar_busqueda(buscado):
 def validar_nombre(nombre):
     contactos = listar_contactos()
     nombres_existentes = [contacto["nombre"].casefold() for contacto in contactos]
-    if not nombre.strip():
-        print("El nombre no puede estar vacío.")
+    if not validar_busqueda(nombre):
         return False
-    if not nombre.replace(" ", "").isalpha():
-        print("El nombre solo puede contener letras y espacios.")
-        return False
+
     if nombre.casefold() in nombres_existentes:
         print("El nombre ya existe en la lista de contactos.")
         return False
@@ -116,7 +131,7 @@ def validar_correo(correo):
     return True
 
 
-def agregar_contacto_logica():
+def validar_ingresos():
     nombre = input("Ingrese el nombre del contacto: ")
     if not validar_nombre(nombre):
         return
@@ -127,6 +142,13 @@ def agregar_contacto_logica():
     if not validar_correo(correo):
         return
 
+    return nombre, telefono, correo
+
+
+def agregar_contacto_logica():
+    nombre, telefono, correo = validar_ingresos()
+    if not (nombre and telefono and correo):
+        return
     agregar_contacto(nombre, telefono, correo)
 
 
@@ -135,7 +157,7 @@ def ingresar_opcion(texto):
     while True:
         try:
             opcion = int(input(texto))
-            if 1 <= opcion <= 5:
+            if 1 <= opcion <= 6:
                 return opcion
             else:
                 print("Por favor, ingrese una opción válida.")
@@ -149,7 +171,8 @@ def menu_opciones():
     print("2. Mostrar contactos")
     print("3. Buscar contacto")
     print("4. Eliminar contacto")
-    print("5. Salir")
+    print("5. Editar contacto")
+    print("6. Salir")
 
 
 def opciones(opcion):
@@ -186,10 +209,32 @@ def opciones(opcion):
                 else:
                     print("No se pudo eliminar el contacto.")
         case 5:
+            # Editar contacto
+            buscado = input("Ingrese el nombre del contacto a buscar: ")
+            if not validar_busqueda(buscado):
+                return
+            nuevo_nombre, nuevo_telefono, nuevo_correo = validar_ingresos()
+            if not (nuevo_nombre and nuevo_telefono and nuevo_correo):
+                return
+            else:
+                if editar_contacto(buscado, nuevo_nombre, nuevo_telefono, nuevo_correo):
+                    print("Contacto editado exitosamente.")
+                else:
+                    print("No se pudo editar el contacto.")
+        case 6:
             # Salir
             print("Saliendo del programa...")
+            creditos()
 
 
+# Crédito del programa
+def creditos():
+    print("\nAgendaExpress")
+    print("Desarrollado por Adrian Raul Mallqui Huarcaya")
+    print("Actividad de Adviento 2026 · @DampestLabs")
+
+
+# Punto de entrada del programa
 if __name__ == "__main__":
     # Incializa el archivo CSV si no existe y carga los contactos
     cargar_contactos()
@@ -197,7 +242,7 @@ if __name__ == "__main__":
     # Bucle principal del programa
     while True:
         menu_opciones()
-        opcion = ingresar_opcion("Ingrese una opción (1-5): ")
+        opcion = ingresar_opcion("Ingrese una opción (1-6): ")
         opciones(opcion)
-        if opcion == 5:
+        if opcion == 6:
             break
