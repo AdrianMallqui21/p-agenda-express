@@ -12,8 +12,8 @@ Agenda de contactos para la terminal, desarrollada en Python. Permite agregar, l
 Clona el repositorio y abre su carpeta. Sustituye la URL del ejemplo por la de tu repositorio de GitHub.
 
 ```powershell
-git clone https://github.com/TU_USUARIO/TU_REPOSITORIO.git AgendaExpress
-cd AgendaExpress
+git clone https://github.com/AdrianMallqui21/p-agenda-express.git
+cd p-agenda-express
 python main.py
 ```
 
